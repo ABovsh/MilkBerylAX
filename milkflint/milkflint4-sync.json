@@ -23,11 +23,13 @@
     "scripts/release-prep.py",
     "scripts/require-green-check.py",
     "scripts/upstream-watch.py",
+    "scripts/wait-for-pc.sh",
     "scripts/workflow-step.py"
   ],
   "as_is": ["package/milkflint/milkflint-ui/files/boards", "milkflint/router-tests/boards.uc"],
   "skip": [
     "milkflint/milkflint4-sync.json",
+    "milkflint/own-changes.json",
     "milkflint/logo.svg",
     "milkflint/milkui",
     ".github/workflows/milkui.yml",

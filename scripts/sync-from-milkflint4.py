@@ -14,6 +14,12 @@ Where both changed the same lines, the file has conflict markers and the exit
 status is 1.
 
 The built UI (htdocs) is not merged: build it again afterwards.
+
+    python3 scripts/sync-from-milkflint4.py --drift [--accept]
+
+Says which shared files differ more from MilkFlint4 than milkflint/own-changes.json
+allows. A fix that both routers can use goes into MilkFlint4 first: here it would
+stay unseen there. Only what is about this board is accepted.
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "milkflint/milkflint4-sync.json"
+OWN = ROOT / "milkflint/own-changes.json"
 REMOTE = "https://github.com/REFFIXX/MilkFlint4.git"
 
 
@@ -51,7 +58,7 @@ def skipped(path: str, skip: list[str]) -> bool:
     return any(path == s or path.startswith(f"{s}/") or fnmatch.fnmatch(path, s) for s in skip)
 
 
-def berylax_tree(commit: str, state: dict) -> str:
+def flint2_tree(commit: str, state: dict) -> str:
     """The files of a MilkFlint4 commit, its own ones with the names of the Beryl AX, as a git tree."""
     entries, ours = [], []
     for row in git("ls-tree", "-r", "-z", commit).split(b"\0"):
@@ -116,13 +123,45 @@ def prepare_release(tag: str, state: dict) -> None:
     print(f"version {old} -> {new}")
 
 
+def drift(state: dict, accept: bool) -> int:
+    """Shared files with more lines of their own than the list allows."""
+    if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{state['commit']}^{{commit}}"], stderr=subprocess.DEVNULL).returncode != 0:
+        git("fetch", "-q", "--no-tags", "--depth=1", REMOTE, state["commit"])
+    theirs = flint2_tree(state["commit"], state)
+    own = {}
+    for row in git("diff", "--numstat", "--no-renames", "-z", theirs, "HEAD").decode().split("\0"):
+        if not row:
+            continue
+        added, removed, path = row.split("\t", 2)
+        if not skipped(path, state["skip"]):
+            own[path] = 1 if added == "-" else int(added) + int(removed)
+    if accept:
+        OWN.write_text(json.dumps(own, indent=1, sort_keys=True) + "\n")
+        print(f"{len(own)} files with lines of their own")
+        return 0
+    known = json.loads(OWN.read_text())
+    wrong = [f"{path}: {n} lines differ, {known.get(path, 0)} are known" for path, n in sorted(own.items()) if n > known.get(path, 0)]
+    for line in wrong:
+        print(line)
+    if wrong:
+        print("\nIs it a fix that MilkFlint4 can use too? Then it goes there first, and comes here with a sync.")
+        print("Is it only about this board? Then: python3 scripts/sync-from-milkflint4.py --drift --accept")
+        return 1
+    print(f"drift: ok ({len(own)} files with known lines of their own)")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from", dest="source", default=REMOTE, help="the MilkFlint4 repository")
     parser.add_argument("--to", default="main", help="the tag or branch to bring over (default: main)")
     parser.add_argument("--dry-run", action="store_true", help="only list the files that would change")
     parser.add_argument("--release", action="store_true", help="also set the next version, with a draft of its notes")
+    parser.add_argument("--drift", action="store_true", help="only check that no shared file drifts away from MilkFlint4")
+    parser.add_argument("--accept", action="store_true", help="with --drift: write down what differs now")
     options = parser.parse_args()
+    if options.drift:
+        return drift(json.loads(STATE.read_text()), options.accept)
     if git("status", "--porcelain", "--untracked-files=no").strip():
         raise SystemExit("commit or put away your changes first")
 
@@ -140,7 +179,7 @@ def main() -> int:
         print("nothing new")
         return 0
 
-    base, theirs = commit_of(berylax_tree(old, state)), commit_of(berylax_tree(new, state))
+    base, theirs = commit_of(flint2_tree(old, state)), commit_of(flint2_tree(new, state))
     changed = git("diff", "--name-status", "--no-renames", base, theirs).decode().splitlines()
     print(f"{state['commit'][:12]} -> {options.to}: {len(changed)} files changed")
     if options.dry_run:

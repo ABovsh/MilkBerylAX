@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Waits until the other GitHub runners of this PC have no job, for at most 4 hours:
 # the memory is not enough for two firmware builds. A runner that only waits, as this
-# one does, does not count. Else two of them would wait for each other.
+# one does, does not count, or two of them would wait for each other. When more than
+# one waits, the first by name goes first, so they do not start together.
 set -euo pipefail
 
 own=${RUNNER_WORKSPACE:?this runs in a GitHub job}
@@ -17,7 +18,8 @@ busy() {
 	for pid in $(pgrep -f '/bin(\.[^/]*)?/Runner\.Worker ' || true); do
 		root=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null) || continue
 		root=${root%%/bin*}
-		[ "$root" = "$own" ] || [[ "$waiting" == *" $root "* ]] || echo "$root"
+		[ "$root" != "$own" ] || continue
+		[[ "$waiting" == *" $root "* && "$own" < "$root" ]] || echo "$root"
 	done
 }
 

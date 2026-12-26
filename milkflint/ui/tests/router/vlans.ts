@@ -73,9 +73,20 @@ test('a port in a VLAN: its device gets an address there, the internet, and noth
   assert.equal(opens('laptop', '192.168.1.1:8080'), 'router');
 });
 
+test('a trunk: the port stays in the home network and carries the VLAN with a tag', async () => {
+  await saveNew('20', { taggedPorts: ['lan2'] });
+  router.sh('ip -n laptop link add link eth0 name eth0.20 type vlan id 20 && ip -n laptop link set eth0.20 up');
+  await until('the laptop has an address in VLAN 20', () => lease('laptop', 'eth0.20')?.startsWith('192.168.20.') === true);
+  assert.ok(router.online('laptop'), 'the internet through the tag');
+  assert.equal(opens('laptop', '192.168.20.1:8080'), '', 'the router through the tag');
+  // without the tag it is at home
+  router.sh('ip -n laptop link del eth0.20');
+  await until('the laptop has an address at home', () => lease('laptop')?.startsWith('192.168.1.') === true);
+  assert.ok(router.online('laptop'));
+});
+
 test('without internet and with the home open, as the switches say', async () => {
-  let laptop = '';
-  await until('the laptop has an address at home', () => (laptop = lease('laptop') ?? '').startsWith('192.168.1.'));
+  const laptop = lease('laptop') ?? '';
   assert.equal(opens('phone', laptop), '');
   const state = await loadVlans();
   const draft = { ...draftFromVlan(network(state, 'vlan10'), state), internetAccess: false, isolateFromLans: false };
@@ -84,55 +95,22 @@ test('without internet and with the home open, as the switches say', async () =>
   assert.equal(router.online('phone'), false);
 });
 
-test('a trunk: one port carries two VLANs, each with its tag', async () => {
-  const state = await loadVlans();
-  // the switch of the Beryl AX can't have a port at home and in a VLAN with a tag, and the page says so
-  const both = {
-    ...newVlanDraft(state),
-    vid: '20',
-    id: 'vlan20',
-    label: 'Test 20',
-    ipaddr: '192.168.20.1',
-    taggedPorts: ['lan2'],
-  };
-  assert.match(validateVlanDraft(both, state).taggedPorts ?? '', /lan2 is untagged in/);
-  const ten = { ...draftFromVlan(network(state, 'vlan10'), state), untaggedPorts: [], taggedPorts: ['lan1'] };
-  assert.deepEqual(validateVlanDraft(ten, state), {});
-  await router.save(saveVlanChanges(ten, state));
-  await saveNew('20', { taggedPorts: ['lan1'] });
-  for (const vid of ['10', '20'])
-    router.sh(`ip -n phone link add link eth0 name eth0.${vid} type vlan id ${vid} && ip -n phone link set eth0.${vid} up`);
-  router.sh('ip -n phone addr flush dev eth0');
-  await until('an address in VLAN 10', () => lease('phone', 'eth0.10')?.startsWith('192.168.10.') === true);
-  await until('an address in VLAN 20', () => lease('phone', 'eth0.20')?.startsWith('192.168.20.') === true);
-  assert.ok(router.online('phone'), 'the internet through the tag');
-  assert.equal(opens('phone', '192.168.20.1:8080'), '', 'the router through the tag');
-  assert.equal(lease('phone'), undefined, 'nothing without a tag');
-});
-
 test('all of it is there after a power cut', async () => {
   await router.restart();
   const state = await loadVlans();
-  for (const id of ['vlan10', 'vlan20']) {
-    assert.deepEqual(network(state, id).untaggedPorts, []);
-    assert.deepEqual(network(state, id).taggedPorts, ['lan1']);
-  }
+  assert.deepEqual(network(state, 'vlan10').untaggedPorts, ['lan1']);
+  assert.deepEqual(network(state, 'vlan20').taggedPorts, ['lan2']);
   router.sh(
     'mkdir -p /tmp/laptop; printf \'#!/bin/sh\\n[ "$1" = bound ] && { ip addr flush dev $interface; ip addr add $ip/$mask dev $interface; ip route replace default via $router; }\\nexit 0\\n\' >/tmp/lease; chmod +x /tmp/lease',
   );
-  router.sh(
-    'ip -n phone link show eth0.20 >/dev/null 2>&1 || ip -n phone link add link eth0 name eth0.20 type vlan id 20; ip -n phone link set eth0.20 up',
-  );
-  await until('the phone has an address in the VLAN again', () => lease('phone', 'eth0.20')?.startsWith('192.168.20.') === true);
+  await until('the phone has an address in the VLAN again', () => lease('phone')?.startsWith('192.168.10.') === true);
 });
 
 test('deleted: the port and its device are back in the home network', async () => {
-  let before = await loadVlans();
-  await router.save(deleteVlanChanges(network(before, 'vlan20'), before));
-  // the port has only a tag left, of its last VLAN: it has to come home as well
-  before = await loadVlans();
-  await router.save(deleteVlanChanges(network(before, 'vlan10'), before));
-  router.sh('for n in 10 20; do ip -n phone link del eth0.$n 2>/dev/null; done; true');
+  for (const id of ['vlan10', 'vlan20']) {
+    const state = await loadVlans();
+    await router.save(deleteVlanChanges(network(state, id), state));
+  }
   await until('the phone has an address at home', () => lease('phone')?.startsWith('192.168.1.') === true);
   assert.ok(router.online('phone'));
   const state = await loadVlans();
