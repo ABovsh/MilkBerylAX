@@ -1,0 +1,8 @@
+{
+	"milkflint-airtime": {
+		"description": "MilkBerylAX web interface: airtime fairness",
+		"read": {
+			"ubus": { "milkflint.airtime": [ "status" ] }
+		}
+	}
+}

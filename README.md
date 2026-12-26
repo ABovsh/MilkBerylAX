@@ -8,15 +8,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-Coming%20Soon%E2%84%A2-ffd866?style=flat-square&labelColor=2d2a2e" alt="Coming Soon">
+  <img src="https://img.shields.io/badge/status-test%20version-ffd866?style=flat-square&labelColor=2d2a2e" alt="Test version">
   <a href="https://openwrt.org"><img src="https://img.shields.io/badge/base-OpenWrt-78dce8?style=flat-square&labelColor=2d2a2e" alt="Based on OpenWrt"></a>
   <a href="https://milkflint.dk/demo4/"><img src="https://img.shields.io/badge/taste%20it-live%20demo-a9dc76?style=flat-square&labelColor=2d2a2e" alt="Live demo"></a>
   <a href="https://milkflint.dk"><img src="https://img.shields.io/badge/website-milkflint.dk-ab9df2?style=flat-square&labelColor=2d2a2e" alt="milkflint.dk"></a>
 </p>
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Coming Soon™</h2>
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> The first glass</h2>
 
-Hotel Wi-Fi is a bad host. The **GL.iNet Beryl AX (`GL-MT3000`)** is a very good guest: small, fast, and powered by USB-C. **MilkBerylAX** will be open-source firmware for it: stock **OpenWrt**, open Wi-Fi drivers, and the smooth UI of the Flints.
+Hotel Wi-Fi is a bad host. The **GL.iNet Beryl AX (`GL-MT3000`)** is a very good guest: small, fast, and powered by USB-C. **MilkBerylAX** is open-source firmware for it: stock **OpenWrt**, open Wi-Fi drivers, and the smooth UI of the Flints.
+
+**MilkBerylAX 0.9.0** is the first version, and a **test version**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.0.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 
@@ -29,7 +31,7 @@ It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **
 
 <p align="center"><sub>This is MilkFlint4, where it all comes from. <b><a href="https://milkflint.dk/demo4/">▶ Click around in the live demo</a></b>, no router needed.</sub></p>
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> What we want to bring to the Beryl AX</h2>
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> What it brings to the Beryl AX</h2>
 
 <table>
   <tr>
@@ -117,21 +119,53 @@ It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **
   </tr>
 </table>
 
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> Try it</h2>
+
+> [!WARNING]
+> This is a test version. Do not flash it on a trip: do it at home, with a cable, and with another way to get online.
+
+**1. Download** the file that ends in `sysupgrade.bin` from the [releases](https://github.com/REFFIXX/MilkBerylAX/releases):
+
+```text
+milkberylax-*-glinet_gl-mt3000-squashfs-sysupgrade.bin
+```
+
+**2. Flash** it from the web page of the router, with a cable in the **LAN** port (the 1G one):
+
+| You have now | Open | Keep settings |
+|---|---|---|
+| **GL.iNet stock** | LuCI → **System → Backup / Flash Firmware** | **Off** |
+| **Official OpenWrt** | **System → Backup / Flash Firmware** | **Off** |
+| **MilkBerylAX** | **System → Upgrade** | **On** |
+
+Wait **3–5 minutes**, and do not unplug the router.
+
+**3. Open** `http://192.168.1.1`. There is no password yet, and Wi-Fi is off: a short checklist helps you with both.
+
+<details>
+<summary><b>Back to GL.iNet firmware</b></summary>
+
+1. Connect a cable to the **LAN** port. Give your computer the address `192.168.1.2`, mask `255.255.255.0`.
+2. Hold **Reset** while you connect the power, until the recovery page answers.
+3. Open `http://192.168.1.1`, and upload the firmware from [dl.gl-inet.com](https://dl.gl-inet.com/).
+
+</details>
+
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> The road to milk</h2>
 
 - [x] 🧪 Prove it on one router: **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**
 - [x] 👯 Prove it can move to another: **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**
 - [x] 🐧 OpenWrt supports the Beryl AX
 - [x] 🔍 Teach the UI to find out what a router can do
-- [ ] 🔧 Build the first image for the `GL-MT3000`
+- [x] 🔧 Build the first image for the `GL-MT3000`
 - [ ] 🧩 Fan, side switch, and lights on their own page
 - [ ] 🧭 **Travel mode**: join the hotel Wi-Fi in a few clicks, with its login page
-- [ ] 🤖 Test every change by itself, before it gets to your router
+- [x] 🤖 Test every change by itself, before it gets to your router
 - [ ] 🤝 First testers with a Beryl AX
-- [ ] 🚀 First release
+- [ ] 🚀 First stable release
 - [ ] 🥛 Milk for everyone :D :D
 
-There is nothing to flash yet, and no date. It comes when it is smooth.
+The stable release comes when it is smooth.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> The milk family</h2>
 
