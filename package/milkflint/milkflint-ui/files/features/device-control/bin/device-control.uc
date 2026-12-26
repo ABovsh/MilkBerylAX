@@ -34,7 +34,7 @@ export const EXTRA = 'devctl_extra';
 // the longest a pause or extra time may be set for (a week and a day)
 export const MAX_S = 8 * 86400;
 
-const MAC = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/;
+const MAC = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/s;
 
 export function is_mac(m) {
 	return type(m) == 'string' && length(m) == 17 && match(m, MAC) != null;
@@ -65,6 +65,26 @@ function read_json(path) {
 		return null;
 	}
 }
+
+// Runs fn while nobody else reads and writes STATE and the sets. The page, the
+// service, and fw4's include all change the same list: without this, a pause
+// that was set just as another one ended was refused, or lost.
+export function locked(fn) {
+	mkdir(RUN);
+	const f = open(`${RUN}/device-control.lock`, 'w', 0o600);
+	f?.lock('x');
+	let out, thrown;
+	try {
+		out = fn();
+	}
+	catch (e) {
+		thrown = e;
+	}
+	f?.close();
+	if (thrown)
+		die(thrown);
+	return out;
+};
 
 export function read_clock() {
 	return read_json(CLOCK);
@@ -392,7 +412,7 @@ export function totals() {
 };
 
 function minute_cap(v) {
-	if (type(v) != 'string' || match(v, /^[0-9]+$/) == null)
+	if (type(v) != 'string' || match(v, /^[0-9]+$/s) == null)
 		return 0;
 	const n = int(v);
 	return (n >= 1 && n <= 1440) ? n : 0;
