@@ -18,7 +18,7 @@
 
 Hotel Wi-Fi is a bad host. The **GL.iNet Beryl AX (`GL-MT3000`)** is a very good guest: small, fast, and powered by USB-C. **MilkBerylAX** is open-source firmware for it: stock **OpenWrt**, open Wi-Fi drivers, and the smooth UI of the Flints.
 
-**MilkBerylAX 0.9.3** is a **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.3.md).
+**MilkBerylAX 0.9.4** is a **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.4.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 
