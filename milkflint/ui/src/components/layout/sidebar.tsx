@@ -8,6 +8,7 @@ import { reboot, type Board, firmwareName } from '@/lib/api/system';
 import { href, type Route } from '@/lib/router';
 import { useDevice } from '@/lib/device';
 import { useRouterMode } from '@/lib/router-mode';
+import { ADDON } from '@/lib/product';
 import { logout } from '@/lib/session';
 import { cn, errorMessage } from '@/lib/utils';
 import { PageSearch } from './page-search';
@@ -39,6 +40,13 @@ export function Logo({ className, ...props }: ComponentProps<'svg'>): ReactEleme
 
 /** MilkBerylAX's stylized wordmark: tight bold tracking, with Beryl in the primary colour. */
 export function Wordmark({ className }: { className?: string }): ReactElement {
+  if (ADDON) {
+    return (
+      <span className={cn('leading-none font-bold tracking-[-0.042em]', className)}>
+        Milk<span className="text-primary">UI</span>
+      </span>
+    );
+  }
   return (
     <span className={cn('inline-flex items-baseline leading-none font-bold tracking-[-0.042em]', className)}>
       <span className="sr-only">MilkBerylAX</span>

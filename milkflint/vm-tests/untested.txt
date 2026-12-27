@@ -26,3 +26,4 @@ wifi-driver          needs the radios of the Beryl AX
 wifi-health          needs the radios of the Beryl AX
 wifi-iot             the same settings as wifi-guest
 wifi-scan            needs the radios of the Beryl AX
+why-slow             reads only what other pages measure; ui/tests/why-slow.test.ts
