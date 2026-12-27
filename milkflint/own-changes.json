@@ -1,6 +1,6 @@
 {
  ".github/workflows/build-firmware.yml": 29,
- ".github/workflows/build-openwrt.yml": 30,
+ ".github/workflows/build-openwrt.yml": 26,
  ".github/workflows/check.yml": 14,
  ".github/workflows/scripts/ci_helpers.sh": 26,
  ".github/workflows/scripts/show_build_failures.sh": 15,

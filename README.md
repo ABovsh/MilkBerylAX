@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/banner.svg" width="100%" alt="MilkBerylAX. The Beryl AX, unlocked. For the GL-MT3000: Wi-Fi 6 in your pocket. Coming Soon.">
+  <img src="media/banner.svg" width="100%" alt="MilkBerylAX. The Beryl AX, unlocked. For the GL-MT3000: Wi-Fi 6 in your pocket. Now in beta.">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-test%20version-ffd866?style=flat-square&labelColor=2d2a2e" alt="Test version">
+  <img src="https://img.shields.io/badge/status-beta-ffd866?style=flat-square&labelColor=2d2a2e" alt="Beta">
   <a href="https://openwrt.org"><img src="https://img.shields.io/badge/base-OpenWrt-78dce8?style=flat-square&labelColor=2d2a2e" alt="Based on OpenWrt"></a>
   <a href="https://milkflint.dk/demo4/"><img src="https://img.shields.io/badge/taste%20it-live%20demo-a9dc76?style=flat-square&labelColor=2d2a2e" alt="Live demo"></a>
   <a href="https://milkflint.dk"><img src="https://img.shields.io/badge/website-milkflint.dk-ab9df2?style=flat-square&labelColor=2d2a2e" alt="milkflint.dk"></a>
@@ -18,7 +18,7 @@
 
 Hotel Wi-Fi is a bad host. The **GL.iNet Beryl AX (`GL-MT3000`)** is a very good guest: small, fast, and powered by USB-C. **MilkBerylAX** is open-source firmware for it: stock **OpenWrt**, open Wi-Fi drivers, and the smooth UI of the Flints.
 
-**MilkBerylAX 0.9.2** is a **test version**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.2.md).
+**MilkBerylAX 0.9.3** is a **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.3.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 
@@ -122,7 +122,7 @@ It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> Try it</h2>
 
 > [!WARNING]
-> This is a test version. Do not flash it on a trip: do it at home, with a cable, and with another way to get online.
+> This is a beta. Do not flash it on a trip: do it at home, with a cable, and with another way to get online.
 
 **1. Download** the file that ends in `sysupgrade.bin` from the [releases](https://github.com/REFFIXX/MilkBerylAX/releases):
 
@@ -136,6 +136,7 @@ milkberylax-*-glinet_gl-mt3000-squashfs-sysupgrade.bin
 |---|---|---|
 | **GL.iNet stock** | LuCI → **System → Backup / Flash Firmware** | **Off** |
 | **Official OpenWrt** | **System → Backup / Flash Firmware** | **Off** |
+| [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | Beryl 7 (`GL-MT3600BE`) | Travel router with Wi-Fi 7 | [Beta](https://github.com/REFFIXX/MilkBerylBeryl7/releases) |
 | **MilkBerylAX** | **System → Upgrade** | **On** |
 
 Wait **3–5 minutes**, and do not unplug the router.
@@ -173,10 +174,11 @@ The stable release comes when it is smooth.
 |---|---|---|---|
 | [MilkFlint4](https://github.com/REFFIXX/MilkFlint4) | Flint 4 (`GL-BE14000`) | Wi-Fi 7 router, where it all starts | **[Ready](https://github.com/REFFIXX/MilkFlint4/releases/latest)** |
 | [MilkFlint2](https://github.com/REFFIXX/MilkFlint2) | Flint 2 (`GL-MT6000`) | Wi-Fi 6 router | **[Ready](https://github.com/REFFIXX/MilkFlint2/releases/latest)** |
+| [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | Beryl 7 (`GL-MT3600BE`) | Travel router with Wi-Fi 7 | [Beta](https://github.com/REFFIXX/MilkBerylBeryl7/releases) |
 | **MilkBerylAX** | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | You are here |
 | [MilkBeryl](https://github.com/REFFIXX/MilkBeryl) | Beryl (`GL-MT1300`) | Small travel router with a microSD slot | Coming Soon™ |
-| [MilkBrume2](https://github.com/REFFIXX/MilkBrume2) | Brume 2 (`GL-MT2500 / A`) | Security gateway without Wi-Fi | Coming Soon™ |
-| [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | Coming Soon™ |
+| [MilkBrume2](https://github.com/REFFIXX/MilkBrume2) | Brume 2 (`GL-MT2500 / A`) | Security gateway without Wi-Fi | [Beta](https://github.com/REFFIXX/MilkBrume2/releases) |
+| [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | [Beta](https://github.com/REFFIXX/MilkUI/releases) |
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Want to help?</h2>
 
