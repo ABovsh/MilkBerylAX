@@ -1,4 +1,4 @@
-# MilkBerylAX 0.9.1
+# MilkBerylAX 0.9.2
 
 <p align="center"><img src="https://github.com/REFFIXX/MilkBerylAX/raw/main/milkflint/logo.svg" height="150" alt="The new logo: a smiling milk drop"></p>
 
