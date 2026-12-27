@@ -1,0 +1,15 @@
+{
+  "devices": ["glinet_gl-mt3000"],
+  "ports": ["eth0", "eth1"],
+  "wan": "eth0",
+  "wifi": ["2g", "5g"],
+  "mlo": false,
+  "screen": false,
+  "fan_steps": false,
+  "hardware": [
+    "kmod-hwmon-pwmfan",
+    "kmod-mt7915e",
+    "kmod-mt7981-firmware",
+    "mt7981-wo-firmware"
+  ]
+}
