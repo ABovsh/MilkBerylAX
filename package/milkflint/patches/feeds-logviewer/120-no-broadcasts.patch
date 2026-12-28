@@ -1,0 +1,88 @@
+Devices that announce themselves to their whole network (UDP broadcasts and multicasts) filled the log on a hotel's Wi-Fi: 460 of 490 lines were smart-home devices on UDP port 6667. Log only what is sent to the router itself.
+
+diff --git a/root/usr/sbin/infra-port-watch b/root/usr/sbin/infra-port-watch
+index 70dc8d9..573c850 100755
+--- a/root/usr/sbin/infra-port-watch
++++ b/root/usr/sbin/infra-port-watch
+@@ -14,6 +14,10 @@
+ #            so. Useful for port-forward visibility.
+ #
+ # The watcher never accepts or drops traffic.
++#
++# UDP is logged only when it is sent to this router (pkttype host). Broadcasts
++# and multicasts are devices that announce themselves to their whole network:
++# on a hotel's Wi-Fi they filled the log within minutes.
+ set -eu
+ 
+ # OpenWrt's /lib/functions.sh and /lib/config/uci.sh expect these globals to
+@@ -273,36 +277,36 @@ install_probe() {
+     if [ -n "$SCAN_PORTS" ]; then
+       printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+         "$wan" "$(port_elements "$SCAN_PORTS")" "$(meter lv_scan4 v4 "$RATE_KNOWN" "$BURST_KNOWN")"
+-      printf '\t\tiifname "%s" udp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
++      printf '\t\tiifname "%s" udp dport { %s } meta pkttype host %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+         "$wan" "$(port_elements "$SCAN_PORTS")" "$(meter lv_scan4u v4 "$RATE_KNOWN" "$BURST_KNOWN")"
+       if [ "$ipv6" = 1 ]; then
+         printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+           "$wan" "$(port_elements "$SCAN_PORTS")" "$(meter lv_scan6 v6 "$RATE_KNOWN" "$BURST_KNOWN")"
+-        printf '\t\tiifname "%s" udp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
++        printf '\t\tiifname "%s" udp dport { %s } meta pkttype host %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+           "$wan" "$(port_elements "$SCAN_PORTS")" "$(meter lv_scan6u v6 "$RATE_KNOWN" "$BURST_KNOWN")"
+       fi
+     fi
+     if [ -n "$FWD_PORTS" ]; then
+       printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+         "$wan" "$(port_elements "$FWD_PORTS")" "$(meter lv_fwd4 v4 "$RATE_FWD" "$BURST_FWD")"
+-      printf '\t\tiifname "%s" udp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
++      printf '\t\tiifname "%s" udp dport { %s } meta pkttype host %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+         "$wan" "$(port_elements "$FWD_PORTS")" "$(meter lv_fwd4u v4 "$RATE_FWD" "$BURST_FWD")"
+       if [ "$ipv6" = 1 ]; then
+         printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+           "$wan" "$(port_elements "$FWD_PORTS")" "$(meter lv_fwd6 v6 "$RATE_FWD" "$BURST_FWD")"
+-        printf '\t\tiifname "%s" udp dport { %s } %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
++        printf '\t\tiifname "%s" udp dport { %s } meta pkttype host %s counter log prefix "INFRA_PORT_HIT: " level info\n' \
+           "$wan" "$(port_elements "$FWD_PORTS")" "$(meter lv_fwd6u v6 "$RATE_FWD" "$BURST_FWD")"
+       fi
+     fi
+     if [ "$other_ports" = 1 ]; then
+       printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport != { %s } %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+         "$wan" "$(port_elements "$NORMALIZED_PORTS")" "$(meter lv_oth4 v4 "$RATE_OTHER" "$BURST_OTHER")"
+-      printf '\t\tiifname "%s" udp dport != { %s } %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
++      printf '\t\tiifname "%s" udp dport != { %s } meta pkttype host %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+         "$wan" "$(port_elements "$NORMALIZED_PORTS")" "$(meter lv_oth4u v4 "$RATE_OTHER" "$BURST_OTHER")"
+       if [ "$ipv6" = 1 ]; then
+         printf '\t\tiifname "%s" tcp flags & (fin|syn|rst|ack) == syn tcp dport != { %s } %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+           "$wan" "$(port_elements "$NORMALIZED_PORTS")" "$(meter lv_oth6 v6 "$RATE_OTHER" "$BURST_OTHER")"
+-        printf '\t\tiifname "%s" udp dport != { %s } %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
++        printf '\t\tiifname "%s" udp dport != { %s } meta pkttype host %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+           "$wan" "$(port_elements "$NORMALIZED_PORTS")" "$(meter lv_oth6u v6 "$RATE_OTHER" "$BURST_OTHER")"
+       fi
+     fi
+@@ -347,23 +351,23 @@ EOF
+     {
+       printf '\t\ttcp flags & (fin|syn|rst|ack) == syn tcp dport @lv_watch_ports %s counter log prefix "%s" level info\n' \
+         "$(meter "${meter_base}4" v4 "$RATE_KNOWN" "$BURST_KNOWN")" "$prefix"
+-      printf '\t\tudp dport @lv_watch_ports %s counter log prefix "%s" level info\n' \
++      printf '\t\tudp dport @lv_watch_ports meta pkttype host %s counter log prefix "%s" level info\n' \
+         "$(meter "${meter_base}4u" v4 "$RATE_KNOWN" "$BURST_KNOWN")" "$prefix"
+       if [ "$ipv6" = 1 ]; then
+         printf '\t\ttcp flags & (fin|syn|rst|ack) == syn tcp dport @lv_watch_ports %s counter log prefix "%s" level info\n' \
+           "$(meter "${meter_base}6" v6 "$RATE_KNOWN" "$BURST_KNOWN")" "$prefix"
+-        printf '\t\tudp dport @lv_watch_ports %s counter log prefix "%s" level info\n' \
++        printf '\t\tudp dport @lv_watch_ports meta pkttype host %s counter log prefix "%s" level info\n' \
+           "$(meter "${meter_base}6u" v6 "$RATE_KNOWN" "$BURST_KNOWN")" "$prefix"
+       fi
+       if [ "$other_ports" = 1 ]; then
+         printf '\t\ttcp flags & (fin|syn|rst|ack) == syn tcp dport != @lv_watch_ports %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+           "$(meter "${meter_base}o4" v4 "$RATE_OTHER" "$BURST_OTHER")"
+-        printf '\t\tudp dport != @lv_watch_ports %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
++        printf '\t\tudp dport != @lv_watch_ports meta pkttype host %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+           "$(meter "${meter_base}o4u" v4 "$RATE_OTHER" "$BURST_OTHER")"
+         if [ "$ipv6" = 1 ]; then
+           printf '\t\ttcp flags & (fin|syn|rst|ack) == syn tcp dport != @lv_watch_ports %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+             "$(meter "${meter_base}o6" v6 "$RATE_OTHER" "$BURST_OTHER")"
+-          printf '\t\tudp dport != @lv_watch_ports %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
++          printf '\t\tudp dport != @lv_watch_ports meta pkttype host %s counter log prefix "INFRA_PORT_OTHER: " level info\n' \
+             "$(meter "${meter_base}o6u" v6 "$RATE_OTHER" "$BURST_OTHER")"
+         fi
+       fi
