@@ -9,6 +9,7 @@ import {
   hintName,
   inAnySubnet,
   inSubnet,
+  internetLine,
   intToIp,
   ipToInt,
   isPrivateMac,
@@ -220,4 +221,22 @@ test('the router’s IPv6 on the internet side: its own address if it has one, a
     ['wan_6', 'wan'],
   );
   assert.equal(wanIpv6(wanInterfaces(all)).range, '2001:db8:0:9800::/56');
+});
+
+test('the internet line is wan, or while wan is down the preferred one that is up', () => {
+  const route = [{ target: '0.0.0.0', mask: 0, nexthop: '192.0.2.1' }];
+  const at = (name: string, up: boolean, metric: number): NetworkInterface => ({
+    interface: name,
+    up,
+    metric,
+    proto: 'dhcp',
+    ...(up ? { route } : {}),
+  });
+  const pick = (...list: NetworkInterface[]): string | undefined => internetLine(list)?.interface;
+  assert.equal(pick(at('modem', true, 30), at('wwan', true, 20), at('wan', true, 10)), 'wan');
+  assert.equal(pick(at('wan', false, 10), at('modem', true, 30), at('wwan', true, 20)), 'wwan');
+  assert.equal(pick(at('wan', false, 10), at('modem', true, 30), at('wwan', false, 20)), 'modem');
+  // a VPN is not a line, and neither is one without a way out
+  assert.equal(pick(at('wan', false, 10), at('wg_out', true, 0), { ...at('wwan', true, 20), route: [] }), 'wan');
+  assert.equal(pick(at('lan', true, 0)), undefined);
 });

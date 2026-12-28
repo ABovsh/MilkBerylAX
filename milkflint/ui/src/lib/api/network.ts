@@ -13,6 +13,7 @@ const interfaceSchema = z.object({
   l3_device: z.string().optional(),
   device: z.string().optional(),
   proto: z.string(),
+  metric: z.number().optional(),
   'ipv4-address': z.array(address).optional(),
   'ipv6-address': z.array(address).optional(),
   'ipv6-prefix': z.array(address.loose()).optional(),
@@ -177,6 +178,18 @@ export function isUplinkInterface(name: string): boolean {
     name === 'loopback' ||
     name === 'lo'
   );
+}
+
+/** The interface the internet comes from: wan, or while that is down the preferred of Internet over Wi-Fi and the modem. */
+export function internetLine(interfaces: readonly NetworkInterface[]): NetworkInterface | undefined {
+  const wan = interfaces.find((i) => i.interface === 'wan');
+  if (wan?.up === true) return wan;
+  const [other] = interfaces
+    .filter(
+      (i) => i.up && isUplinkInterface(i.interface) && i.route?.some((r) => r.target === '0.0.0.0' && r.mask === 0) === true,
+    )
+    .sort((a, b) => (a.metric ?? 0) - (b.metric ?? 0));
+  return other ?? wan;
 }
 
 export interface Ipv4Subnet {

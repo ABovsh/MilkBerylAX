@@ -14,6 +14,7 @@ import {
   getNeighbors,
   globalIpv6,
   isPrivateMac,
+  internetLine,
   localIpv4Subnets,
   type NetworkInterface,
 } from '@/lib/api/network';
@@ -170,7 +171,10 @@ export interface Dashboard {
   stats: Stats;
   cpu: number | undefined;
   cores: number[];
+  /** what the internet comes from: the internet port, or else Wi-Fi or a modem */
   wan: NetworkInterface | undefined;
+  /** the internet port's device, also while the internet comes from elsewhere */
+  wanPort?: string | undefined;
   wan6: NetworkInterface | undefined;
   lan: NetworkInterface | undefined;
   radios: Radio[];
@@ -409,6 +413,7 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
     uniqueClients.sort((a, b) => (b.signal ?? -200) - (a.signal ?? -200));
 
     const wan = interfaces.find((i) => i.interface === 'wan');
+    const line = internetLine(interfaces);
     // PPPoE's IPv6 comes up as wan_6 when it has no wan6 of its own
     const wan6 = interfaces.find((i) => i.interface === 'wan6') ?? interfaces.find((i) => i.interface === 'wan_6');
     const lan = interfaces.find((i) => i.interface === 'lan');
@@ -439,8 +444,8 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
       stations: new Map(uniqueClients.map((c) => [c.mac, { tx: c.txBytes, rx: c.rxBytes }])),
     };
 
-    const wanDev = wan?.l3_device ?? wan?.device;
-    const wanPort = portUnder(wan?.device ?? wan?.l3_device, devices);
+    const wanDev = line?.l3_device ?? line?.device;
+    const wanPort = portUnder(line?.device ?? line?.l3_device, devices);
     const memory = memoryInUse(info.memory) / info.memory.total;
     const sample: Sample = {
       t: Date.now() / 1000,
@@ -469,7 +474,8 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
       stats,
       cpu,
       cores,
-      wan,
+      wan: line,
+      wanPort: wan?.device,
       wan6,
       lan,
       radios,

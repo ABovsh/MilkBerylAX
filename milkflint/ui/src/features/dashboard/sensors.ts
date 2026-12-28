@@ -13,9 +13,9 @@ export const STEP_S = 10;
 type Sensor = Stats['temperatures'][number];
 
 /** "WAN port", "LAN 1 port", "Wi-Fi 5 GHz", "CPU": what the sensor measures, rather than its driver's name. */
-export function sensorLabel(t: Sensor, d: Pick<Dashboard, 'wan' | 'radios'>): string {
+export function sensorLabel(t: Sensor, d: Pick<Dashboard, 'wan' | 'wanPort' | 'radios'>): string {
   if (typeof t.port === 'string') {
-    if (t.port === d.wan?.device || t.port === d.wan?.l3_device) return 'WAN port';
+    if (t.port === d.wan?.device || t.port === d.wan?.l3_device || t.port === d.wanPort) return 'WAN port';
     const lan = /^lan(\d+)$/.exec(t.port);
     return lan === null ? `Port ${t.port}` : `LAN ${lan[1] ?? ''} port`;
   }
