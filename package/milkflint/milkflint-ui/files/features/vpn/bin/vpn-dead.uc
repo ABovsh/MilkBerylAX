@@ -4,9 +4,13 @@
 // marked devices go out directly until a handshake returns. With the kill
 // switch on, leave routing alone so traffic stays in the silent tunnel (no
 // internet). The milkflint-vpn init runs check() on a timer.
+//
+// A tunnel can also be up and carry nothing: the server still answers
+// handshakes, but nothing that the devices send comes back. Then it is started
+// again, which is all that helps (kill switch or not).
 'use strict';
 
-import { access, writefile, unlink, popen } from 'fs';
+import { access, readfile, writefile, unlink, popen } from 'fs';
 import { cursor } from 'uci';
 
 export const MARK = '0x10000000/0xf0000000';
@@ -14,6 +18,8 @@ export const MARK = '0x10000000/0xf0000000';
 export const PRIORITY = '899';
 export const STALE = 180;
 export const FLAG = '/tmp/milkflint-vpn-fallthrough';
+const SEEN = '/tmp/milkflint-vpn-traffic';
+const PAUSE = 300;
 
 function output(cmd) {
 	const p = popen(cmd, 'r');
@@ -97,6 +103,53 @@ function is_stale() {
 	return last <= 0 || time() - last >= STALE;
 }
 
+function works(device) {
+	for (let address in [ '1.1.1.1', '9.9.9.9' ])
+		if (system([ 'curl', '-4', '-s', '-o', '/dev/null', '--noproxy', '*', '--interface', `if!${device}`,
+			'--connect-timeout', '3', '-m', '5', `https://${address}/` ]) == 0)
+			return true;
+	return false;
+}
+
+function revive() {
+	let key = '', rx = 0, tx = 0;
+	// one line for each peer: its key, received, sent
+	for (let row in split(output(`${tool()} show wg_out transfer 2>/dev/null`), '\n')) {
+		const cols = split(row, '\t');
+		key ||= cols[0];
+		rx += +(cols[1] ?? 0);
+		tx += +(cols[2] ?? 0);
+	}
+	let seen = {};
+	try { seen = json(readfile(SEEN)); } catch (e) {}
+	if (type(seen) != 'object')
+		seen = {};
+	// below zero: the tunnel is a new one
+	const got = rx - (seen.rx ?? rx), sent = tx - (seen.tx ?? tx);
+	const now = clock(true)[0];
+	seen.rx = rx;
+	seen.tx = tx;
+	if (now - (seen.tried ?? -PAUSE) >= PAUSE) {
+		if (got >= 500 && seen.good != key) {
+			// not every VPN leads to the internet: this one has to do so once
+			if (works('wg_out'))
+				seen.good = key;
+			else
+				seen.tried = now;
+		}
+		// handshakes and keepalives alone are a few hundred bytes
+		else if (got >= 0 && got < 500 && sent > 500 && seen.good == key && !works('wg_out')) {
+			const route = match(output('ip -4 route get 1.1.1.1 2>/dev/null'), / dev ([^ ]+)/);
+			if (route && works(route[1])) {
+				system([ 'logger', '-t', 'milkflint-vpn', 'The tunnel is up, but nothing comes back through it: starting it again' ]);
+				system([ 'ifup', 'wg_out' ]);
+				seen.tried = now;
+			}
+		}
+	}
+	writefile(SEEN, `${seen}`);
+}
+
 /**
  * Apply or clear fallthrough. Returns 'direct' | 'block' | 'none', or 'asked'
  * with wait = false: the server is asked, and the timer looks for its answer.
@@ -117,6 +170,8 @@ export function check(wait) {
 	}
 	if (!stale) {
 		del_rules();
+		if (wait !== false)
+			revive();
 		return 'none';
 	}
 	if (kill_switch_on(c)) {
