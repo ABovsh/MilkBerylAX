@@ -39,6 +39,7 @@ import { feature as radarScan } from './radar-scan/feature';
 import { feature as portForwards } from './port-forwards/feature';
 import { feature as remoteAccess } from './remote-access/feature';
 import { feature as schedules } from './schedules/feature';
+import { feature as sideSwitch } from './side-switch/feature';
 import { feature as sqm } from './sqm/feature';
 import { feature as startup } from './startup/feature';
 import { feature as systemOverview } from './system-overview/feature';
@@ -119,6 +120,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   https,
   upgrade,
   time,
+  'side-switch': sideSwitch,
   schedules,
   logs,
   'usb-share': usbShare,

@@ -54,6 +54,7 @@ export const featureIds = [
   'https',
   'upgrade',
   'time',
+  'side-switch',
   'schedules',
   'logs',
   'usb-share',

@@ -1,0 +1,34 @@
+#!/bin/sh
+# The side switch turns the VPN client on or off, when its page says so
+# (ui feature "side-switch"). It writes the options that the switch on the VPN
+# client's page writes (vpn-client/model.ts, wanted).
+
+[ "$(uci -q get milkflint.side_switch.vpn)" = 1 ] || exit 0
+[ "$(uci -q get network.wg_out)" = interface ] || exit 0
+
+case "$ACTION" in
+	pressed) on=1 ;;
+	released) on= ;;
+	*) exit 0 ;;
+esac
+
+# sections CONFIG TYPES: those of the VPN client
+sections() {
+	uci -q show "$1" | sed -nE "s/^$1\.(wg_out(_[^.=]*)?)=($2)$/\1/p"
+}
+
+# the defaults are on, so on unsets them
+for s in $(sections network 'interface|rule6?'); do
+	if [ -n "$on" ]; then uci -q delete "network.$s.disabled"; else uci set "network.$s.disabled=1"; fi
+done
+for s in $(sections firewall 'zone|forwarding|rule|ipset'); do
+	if [ -n "$on" ]; then uci -q delete "firewall.$s.enabled"; else uci set "firewall.$s.enabled=0"; fi
+done
+queue=$(sections sqm queue)
+[ -z "$queue" ] || uci set "sqm.wg_out.enabled=${on:-0}"
+
+for config in network firewall sqm; do uci -q commit "$config"; done
+logger -t side-switch "VPN turned $([ -n "$on" ] && echo on || echo off)"
+/sbin/reload_config
+# starts or stops Smart Queue, as a save on that page does (sqm/sync.ts)
+[ -z "$queue" ] || ubus -t 60 call milkflint.sqm sync >/dev/null
