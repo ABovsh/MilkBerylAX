@@ -1,0 +1,33 @@
+#!/bin/sh
+# MilkBerylAX (ui feature "vpn"): the tunnel goes over the preferred line.
+# netifd ties a tunnel to a line with a route to the server, and leaves it there
+# when a better line comes back: after a moment without Wi-Fi the VPN stayed on
+# the USB modem. This adds a route of its own over the line that everything else
+# uses, when that is another one. It runs before the slow scripts (sqm, firewall).
+[ "$INTERFACE" = loopback ] && exit 0
+
+PROTO=99 # marks the routes of this script
+ip -4 route flush proto $PROTO
+
+# Multi-WAN chooses the lines by itself
+/etc/init.d/mwan3 enabled 2>/dev/null && exit 0
+
+wg=wg
+[ "$(uci -q get network.wg_out.proto)" = amneziawg ] && wg=awg
+server=$($wg show wg_out endpoints 2>/dev/null | sed -n '1s/.*[[:space:]]\([0-9.]*\):[0-9]*$/\1/p')
+[ -n "$server" ] || exit 0
+
+# the first one has the lowest metric; "via ADDRESS dev NAME", or only "dev NAME"
+default=$(ip -4 route show default | head -n 1)
+line=$(echo "$default" | sed -n 's/^default \(.*dev [^ ]*\).*/\1/p')
+[ -n "$line" ] || exit 0
+case "$default" in *onlink*) onlink=onlink ;; *) onlink= ;; esac
+
+# a route that the owner made to the network of the server stays
+ip -4 route show match "$server" | grep -qvE "^(default|$server) " && exit 0
+# only instead of a route that netifd made
+made=$(ip -4 route show "$server" proto static)
+case "$made" in
+	''|*"$line "*) ;;
+	*) ip -4 route add "$server" $line $onlink metric 1 proto $PROTO ;;
+esac

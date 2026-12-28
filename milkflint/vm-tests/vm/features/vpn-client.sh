@@ -67,6 +67,7 @@ tunnel() {
 	wg set wg_out peer "$key" endpoint "$1" allowed-ips 0.0.0.0/0,::/0
 	ucode -e 'import * as d from "/usr/libexec/milkflint/vpn-dead.uc"; d.check();'
 }
+line_to() { ip route get "$1" | sed -n 's/.* dev \([^ ]*\).*/\1/p'; }
 check() {
 	want "the server answers" '[ "$(($(date +%s) - $(wg show wg_out latest-handshakes | cut -f 2)))" -lt 180 ]' 90
 	want "its rules are there" 'ip rule | grep -q "^901:.*2100"'
@@ -83,6 +84,12 @@ check() {
 	want "a VPN that nobody used for a while is not taken for dead" '[ "$(seen_as laptop)" = 10.77.0.2 ]'
 	tunnel 203.0.113.9:51820
 	want "a server that is gone is, without the kill switch" '[ "$(seen_as laptop)" = 203.0.113.1 ]'
+	# netifd tied it to the second line: it goes over the one that everything else uses
+	wg set wg_out peer "$(uci get network.wg_out_server.public_key)" endpoint 198.51.100.9:51820
+	ip route add 198.51.100.9 via 203.0.113.2 metric 20 proto static
+	ACTION=ifup INTERFACE=wan sh /etc/hotplug.d/iface/10-milkflint-vpn-line
+	want "it uses the preferred line" '[ "$(line_to 198.51.100.9)" = "$(line_to 1.1.1.1)" ]'
+	ip route del 198.51.100.9 proto static
 	uci revert network.wg_out_kill
 	ifup wg_out
 	want "and back into the VPN" '[ "$(seen_as laptop)" = 10.77.0.2 ]' 90
